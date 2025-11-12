@@ -1,0 +1,52 @@
+-- users table
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  username VARCHAR(128) UNIQUE NOT NULL,
+  fullname VARCHAR(256) NOT NULL,
+  email VARCHAR(256),
+  role VARCHAR(32) DEFAULT 'student', -- student, proctor, admin
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- exams table
+CREATE TABLE exams (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  start_time TIMESTAMP,
+  end_time TIMESTAMP,
+  duration_minutes INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- sessions table (when a student starts an exam)
+CREATE TABLE sessions (
+  id SERIAL PRIMARY KEY,
+  exam_id INT REFERENCES exams(id) ON DELETE SET NULL,
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  ended_at TIMESTAMP,
+  status VARCHAR(32) DEFAULT 'active' -- active, ended
+);
+
+-- flags table (suspicious events logged by AI)
+CREATE TABLE flags (
+  id SERIAL PRIMARY KEY,
+  session_id INT REFERENCES sessions(id) ON DELETE CASCADE,
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  detected_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reason VARCHAR(512),
+  confidence DECIMAL(5,2), -- optional confidence from model
+  frame_path VARCHAR(1024) -- optional URL to saved frame image
+);
+
+-- optional: store extracted detections per frame (for audit)
+CREATE TABLE detections (
+  id SERIAL PRIMARY KEY,
+  flag_id INT REFERENCES flags(id) ON DELETE CASCADE,
+  label VARCHAR(128), -- e.g. "phone","face","multiple_faces"
+  x_min INT,
+  y_min INT,
+  x_max INT,
+  y_max INT,
+  score DECIMAL(5,4)
+);
